@@ -63,7 +63,8 @@ def build_vo2_workout(
     # Calculate number of intervals that fit
     interval_set_duration = interval_duration_min + recovery_duration_min
     max_intervals = int(available_minutes / interval_set_duration)
-    num_intervals = min(base_num_intervals, max_intervals)
+    # Use base_num_intervals as minimum, but allow more if time permits
+    num_intervals = max(base_num_intervals, max_intervals)
     num_intervals = max(3, num_intervals)  # Minimum 3 intervals
 
     steps: list[WorkoutStep] = []

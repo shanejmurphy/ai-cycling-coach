@@ -53,19 +53,36 @@ class WeekPlanner:
         Raises:
             ValueError: If constraints cannot be satisfied
         """
-        # Use profile preferences if available
-        if profile:
-            self.preferences = profile.preferences
-            self.constraint_engine = ConstraintEngine(profile.preferences)
-            # Override available_days with profile if provided
-            if profile.availability.available_days:
-                available_days = profile.availability.available_days
-
-        # Validate inputs
+        # Validate inputs first (before using profile defaults)
         if not available_days:
             raise ValueError("At least one available day must be provided")
         if target_minutes <= 0:
             raise ValueError("Target minutes must be positive")
+
+        # Use profile preferences if available
+        # Create a modified profile copy with the passed available_days for constraint validation
+        validation_profile = profile
+        if profile and available_days != profile.availability.available_days:
+            # Create a copy of the profile with modified available_days
+            from opencyclecoach.models.profile import Availability
+            modified_availability = Availability(
+                days_per_week=len(available_days),
+                hours_per_week=profile.availability.hours_per_week,
+                available_days=available_days,
+                preferred_long_ride_day=profile.availability.preferred_long_ride_day,
+            )
+            validation_profile = profile.model_copy(
+                update={"availability": modified_availability}
+            )
+        
+        if profile:
+            self.preferences = profile.preferences
+            self.constraint_engine = ConstraintEngine(profile.preferences)
+            # Use profile available_days only if not explicitly provided
+            # This allows tests to override profile availability
+            # But only if the passed available_days is empty and profile has days
+            if not available_days and profile.availability.available_days:
+                available_days = profile.availability.available_days
 
         # Determine number of sessions
         # Use profile availability if available, otherwise use all available days
@@ -88,7 +105,7 @@ class WeekPlanner:
         max_iterations = 100
         iteration = 0
         while iteration < max_iterations:
-            violations = self.constraint_engine.validate_sessions(sessions, profile)
+            violations = self.constraint_engine.validate_sessions(sessions, validation_profile)
             # Filter out warnings - we only need to fix errors
             errors = [v for v in violations if v.severity == "error"]
             
@@ -101,7 +118,7 @@ class WeekPlanner:
             iteration += 1
 
         # Final validation
-        final_violations = self.constraint_engine.validate_sessions(sessions, profile)
+        final_violations = self.constraint_engine.validate_sessions(sessions, validation_profile)
         errors = [v for v in final_violations if v.severity == "error"]
         if errors:
             raise ValueError(

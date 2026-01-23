@@ -1,6 +1,12 @@
 """State model for tracking training plan progress."""
 
 from datetime import date, datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from datetime import date as date_type
+else:
+    date_type = date
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -24,7 +30,7 @@ class State(BaseModel):
     last_plan_generation: Optional[datetime] = Field(
         None, description="Timestamp of last plan generation"
     )
-    current_block_start_date: Optional[date] = Field(
+    current_block_start_date: Optional[date_type] = Field(
         None, description="Start date of current training block"
     )
 

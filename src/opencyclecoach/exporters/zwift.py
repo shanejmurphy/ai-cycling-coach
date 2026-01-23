@@ -13,6 +13,13 @@ from opencyclecoach.models.profile import Athlete
 from opencyclecoach.models.workout import StepType, Workout, WorkoutStep
 
 
+def _get_enum_value(enum_or_str):
+    """Get the value from an enum or return the string if it's already a string."""
+    if isinstance(enum_or_str, str):
+        return enum_or_str
+    return enum_or_str.value
+
+
 class ZwiftExporter:
     """Exports workouts to Zwift .zwo XML file format."""
 
@@ -94,7 +101,7 @@ class ZwiftExporter:
             Path to the generated .zwo file
         """
         # Generate filename: YYYY-MM-DD_<sessionType>_<duration>min.zwo
-        session_type = session.intent.value
+        session_type = _get_enum_value(session.intent)
         duration_min = session.duration_minutes
         date_str = session.date.strftime("%Y-%m-%d") if session.date else date.today().strftime("%Y-%m-%d")
         filename = f"{date_str}_{session_type}_{duration_min}min.zwo"

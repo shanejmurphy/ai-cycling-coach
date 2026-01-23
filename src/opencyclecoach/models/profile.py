@@ -1,6 +1,12 @@
 """User profile models including athlete data, goals, and preferences."""
 
 from datetime import date
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from datetime import date as date_type
+else:
+    date_type = date
 from enum import Enum
 from typing import List, Optional
 
@@ -30,7 +36,7 @@ class Goal(BaseModel):
     """Training goal configuration."""
 
     type: GoalType = Field(..., description="Type of training goal")
-    target_event_date: Optional[date] = Field(None, description="Target event date if applicable")
+    target_event_date: Optional[date_type] = Field(None, description="Target event date if applicable")
     time_horizon_weeks: int = Field(..., ge=1, description="Training plan duration in weeks")
     description: Optional[str] = Field(None, description="Optional goal description")
 

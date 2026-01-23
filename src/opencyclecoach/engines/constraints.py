@@ -8,6 +8,13 @@ from opencyclecoach.models.plan import LoadCategory, PlannedSession, SessionInte
 from opencyclecoach.models.profile import Preferences, UserProfile
 
 
+def _get_enum_value(enum_or_str):
+    """Get the value from an enum or return the string if it's already a string."""
+    if isinstance(enum_or_str, str):
+        return enum_or_str
+    return enum_or_str.value
+
+
 class ConstraintViolation(BaseModel):
     """Represents a constraint violation with a clear message."""
 
@@ -158,7 +165,7 @@ class ConstraintEngine:
                     message=(
                         f"Too many hard sessions: {hard_count} found, "
                         f"maximum allowed is {self.preferences.max_hard_sessions_per_week}. "
-                        f"Hard sessions: {[s.intent.value for s in hard_sessions]}"
+                        f"Hard sessions: {[_get_enum_value(s.intent) for s in hard_sessions]}"
                     ),
                     severity="error",
                     affected_sessions=hard_indices,
@@ -202,9 +209,9 @@ class ConstraintEngine:
                         rule_name="min_rest_days_between_hard",
                         message=(
                             f"Insufficient rest between hard sessions: "
-                            f"{days_between} day(s) between {current_session.intent.value} "
+                            f"{days_between} day(s) between {_get_enum_value(current_session.intent)} "
                             f"(day {current_session.day_of_week}) and "
-                            f"{next_session.intent.value} (day {next_session.day_of_week}). "
+                            f"{_get_enum_value(next_session.intent)} (day {next_session.day_of_week}). "
                             f"Minimum required: {self.preferences.min_rest_days_between_hard + 1} day(s)"
                         ),
                         severity="error",
@@ -232,7 +239,7 @@ class ConstraintEngine:
                     ConstraintViolation(
                         rule_name="no_intensity_days",
                         message=(
-                            f"Intensity session '{session.intent.value}' scheduled on "
+                            f"Intensity session '{_get_enum_value(session.intent)}' scheduled on "
                             f"day {session.day_of_week} (no intensity allowed). "
                             f"Only recovery, rest, or endurance sessions are allowed."
                         ),
@@ -270,7 +277,7 @@ class ConstraintEngine:
                     rule_name="preferred_hard_days",
                     message=(
                         f"Hard sessions scheduled on non-preferred days: "
-                        f"{[s.intent.value + ' (day ' + str(s.day_of_week) + ')' for s in non_preferred_hard]}. "
+                        f"{[_get_enum_value(s.intent) + ' (day ' + str(s.day_of_week) + ')' for s in non_preferred_hard]}. "
                         f"Preferred days: {self.preferences.preferred_hard_days}"
                     ),
                     severity="warning",
@@ -300,7 +307,7 @@ class ConstraintEngine:
                     rule_name="availability",
                     message=(
                         f"Sessions scheduled on unavailable days: "
-                        f"{[s.intent.value + ' (day ' + str(s.day_of_week) + ')' for s in unavailable_sessions]}. "
+                        f"{[_get_enum_value(s.intent) + ' (day ' + str(s.day_of_week) + ')' for s in unavailable_sessions]}. "
                         f"Available days: {sorted(available_days)}"
                     ),
                     severity="error",

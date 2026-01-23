@@ -9,10 +9,18 @@ from opencyclecoach.models.plan import (
     BlockFocus,
     LoadCategory,
     PlannedSession,
+    SessionIntent,
     TrainingBlock,
     TrainingWeek,
 )
 from opencyclecoach.models.profile import UserProfile
+
+
+def _get_enum_value(enum_or_str):
+    """Get the value from an enum or return the string if it's already a string."""
+    if isinstance(enum_or_str, str):
+        return enum_or_str
+    return enum_or_str.value
 
 
 class BlockPlanner:
@@ -56,8 +64,14 @@ class BlockPlanner:
             ValueError: If inputs are invalid
         """
         # Validate inputs
-        if duration_weeks is not None and (duration_weeks < 3 or duration_weeks > 6):
-            raise ValueError("Block duration must be between 3 and 6 weeks")
+        # Recovery blocks can be 2 weeks, others must be 3-6 weeks
+        if duration_weeks is not None:
+            if block_focus == BlockFocus.RECOVERY:
+                if duration_weeks < 2 or duration_weeks > 6:
+                    raise ValueError("Recovery block duration must be between 2 and 6 weeks")
+            else:
+                if duration_weeks < 3 or duration_weeks > 6:
+                    raise ValueError("Block duration must be between 3 and 6 weeks")
 
         # Determine block duration
         if duration_weeks is None:
@@ -87,6 +101,7 @@ class BlockPlanner:
             progression_type=progression_type,
             include_deload=include_deload and not is_deload,
             base_hours_per_week=base_hours_per_week,
+            is_deload=is_deload,
         )
 
         return TrainingBlock(
@@ -114,7 +129,8 @@ class BlockPlanner:
         """
         # Base blocks: longer for beginners, shorter for advanced
         if block_focus == BlockFocus.BASE:
-            if profile.athlete.experience_level.value in ["beginner", "intermediate"]:
+            exp_level = _get_enum_value(profile.athlete.experience_level)
+            if exp_level in ["beginner", "intermediate"]:
                 return 6
             else:
                 return 4
@@ -148,6 +164,7 @@ class BlockPlanner:
         progression_type: str,
         include_deload: bool,
         base_hours_per_week: float,
+        is_deload: bool = False,
     ) -> List[TrainingWeek]:
         """
         Generate all weeks for the block with progression.
@@ -169,8 +186,13 @@ class BlockPlanner:
         deload_week_index = None
 
         # Determine deload week position (typically last week or second-to-last)
-        if include_deload and duration_weeks >= 3:
+        # For recovery blocks, all weeks are deload weeks
+        if is_deload:
+            deload_week_index = None  # All weeks are deload
+        elif include_deload and duration_weeks >= 3:
             deload_week_index = duration_weeks - 1  # Last week
+        else:
+            deload_week_index = None
 
         # Calculate weekly target minutes with progression
         weekly_targets = self._calculate_weekly_targets(
@@ -188,7 +210,8 @@ class BlockPlanner:
             week_start = self._get_week_start(current_date)
 
             # Determine if this is a deload week
-            is_deload_week = week_index == deload_week_index
+            # For recovery blocks (is_deload=True), all weeks are deload weeks
+            is_deload_week = is_deload or (deload_week_index is not None and week_index == deload_week_index)
 
             # Get target minutes for this week
             target_minutes = weekly_targets[week_index]
@@ -199,7 +222,7 @@ class BlockPlanner:
                 available_days=profile.availability.available_days,
                 week_index=week_index,
                 profile=profile,
-                block_focus=block_focus.value if not is_deload_week else "recovery",
+                block_focus=_get_enum_value(block_focus) if not is_deload_week else "recovery",
             )
 
             # Add dates to sessions
@@ -355,7 +378,7 @@ class BlockPlanner:
         hard_sessions = [
             s
             for s in sessions
-            if s.intent.value in ["threshold", "vo2_max", "ftp_test"]
+            if _get_enum_value(s.intent) in ["threshold", "vo2_max", "ftp_test"]
             or s.load in [LoadCategory.HIGH, LoadCategory.VERY_HIGH]
         ]
 

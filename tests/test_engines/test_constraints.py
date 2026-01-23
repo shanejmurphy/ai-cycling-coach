@@ -143,7 +143,7 @@ class TestConstraintEngine:
             PlannedSession(
                 day_of_week=0,
                 intent=SessionIntent.REST,
-                duration_minutes=0,
+                duration_minutes=1,  # REST sessions need duration > 0 for validation
                 load=LoadCategory.LOW,
             )
         )
@@ -385,18 +385,21 @@ class TestConstraintEngine:
 
     def test_validate_preferred_hard_days_warning(self):
         """Test that hard sessions on non-preferred days generate warnings."""
-        preferences = Preferences(preferred_hard_days=[1, 3])  # Tuesday and Thursday
+        preferences = Preferences(
+            preferred_hard_days=[1, 3],  # Tuesday and Thursday
+            min_rest_days_between_hard=1,  # Need at least 1 rest day between
+        )
         engine = ConstraintEngine(preferences)
 
         sessions = [
             PlannedSession(
-                day_of_week=0,  # Monday - not preferred
+                day_of_week=0,  # Monday - not preferred, but spaced properly from Tuesday
                 intent=SessionIntent.THRESHOLD,
                 duration_minutes=60,
                 load=LoadCategory.HIGH,
             ),
             PlannedSession(
-                day_of_week=1,  # Tuesday - preferred
+                day_of_week=3,  # Thursday - preferred, and properly spaced (Mon->Thu = 3 days)
                 intent=SessionIntent.VO2_MAX,
                 duration_minutes=45,
                 load=LoadCategory.HIGH,

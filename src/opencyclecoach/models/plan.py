@@ -1,6 +1,12 @@
 """Training plan models including blocks, weeks, and sessions."""
 
 from datetime import date
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from datetime import date as date_type
+else:
+    date_type = date  # type: ignore
 from enum import Enum
 from typing import List, Optional
 
@@ -31,7 +37,7 @@ class PlannedSession(BaseModel):
     """A planned training session within a week."""
 
     day_of_week: int = Field(..., ge=0, le=6, description="Day of week (0=Monday, 6=Sunday)")
-    date: Optional[date] = Field(None, description="Specific date for this session")
+    date: Optional[date_type] = Field(None, description="Specific date for this session")
     intent: SessionIntent = Field(..., description="Training intent/session type")
     duration_minutes: int = Field(..., gt=0, description="Planned duration in minutes")
     load: LoadCategory = Field(..., description="Training load category")
@@ -50,7 +56,7 @@ class TrainingWeek(BaseModel):
 
     week_index: int = Field(..., ge=0, description="Week index within the block (0-based)")
     block_id: str = Field(..., description="ID of the parent training block")
-    start_date: Optional[date] = Field(None, description="Week start date")
+    start_date: Optional[date_type] = Field(None, description="Week start date")
     sessions: List[PlannedSession] = Field(
         default_factory=list, description="Planned sessions for this week"
     )
@@ -78,7 +84,7 @@ class TrainingBlock(BaseModel):
 
     block_id: str = Field(..., description="Unique block identifier")
     focus: BlockFocus = Field(..., description="Training block focus")
-    start_date: Optional[date] = Field(None, description="Block start date")
+    start_date: Optional[date_type] = Field(None, description="Block start date")
     duration_weeks: int = Field(..., ge=1, le=12, description="Block duration in weeks")
     weeks: List[TrainingWeek] = Field(
         default_factory=list, description="Weeks within this block"
