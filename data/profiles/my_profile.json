@@ -1,0 +1,25 @@
+{
+  "user_id": "example_user",
+  "athlete": {
+    "ftp": 250,
+    "weight_kg": null,
+    "experience_level": "intermediate"
+  },
+  "goal": {
+    "type": "ftp_improvement",
+    "time_horizon_weeks": 12,
+    "target_event_date": null
+  },
+  "availability": {
+    "days_per_week": 5,
+    "hours_per_week": 10.0,
+    "available_days": [0, 1, 2, 3, 4],
+    "preferred_long_ride_day": null
+  },
+  "preferences": {
+    "max_hard_sessions_per_week": 2,
+    "min_rest_days_between_hard": 1,
+    "no_intensity_days": [],
+    "preferred_hard_days": []
+  }
+}
